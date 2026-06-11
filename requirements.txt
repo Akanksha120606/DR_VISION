@@ -1,0 +1,6 @@
+torchvision
+timm
+grad-cam
+numpy
+Pillow
+opencv-python

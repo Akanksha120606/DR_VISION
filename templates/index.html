@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DR Vision — AI Medical Report</title>
+<link rel="stylesheet"
+  href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-section">
+      <div class="logo">👁️</div>
+      <div>
+        <h1>DR Vision</h1>
+        <p>AI-Powered Diabetic Retinopathy Detection &
+           Future Risk Prediction</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="acc-pill">🤖 97.97% Accuracy</div>
+      <div class="status-pill" id="statusBadge">
+        ⚪ Connecting...
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Upload Section -->
+  <div id="uploadSection">
+    <div class="page-intro">
+      <h2>Retinal Image Analysis System</h2>
+      <p>Upload Fundus photograph and OCT scan for complete
+         multimodal AI diagnosis and future DR risk prediction</p>
+    </div>
+
+    <div class="upload-grid">
+      <!-- Fundus -->
+      <div class="upload-box" id="fundusBox"
+        onclick="document.getElementById('fundusInput').click()">
+        <div class="upload-top">
+          <span class="req-badge">Required</span>
+          <span class="img-type-tag">FUNDUS</span>
+        </div>
+        <div id="fundusBody">
+          <div class="upl-icon">🔬</div>
+          <h3>Fundus Photograph</h3>
+          <p>Color retinal photograph of the back of the eye</p>
+          <p class="fmt">JPG • PNG • JPEG</p>
+        </div>
+        <div id="fundusPreview" style="display:none">
+          <img id="fundusImg" src="" alt="Fundus Preview"/>
+          <p class="ok-text">✅ Fundus image ready</p>
+        </div>
+        <button class="upl-btn"
+          onclick="event.stopPropagation();
+          document.getElementById('fundusInput').click()">
+          Choose Fundus Image
+        </button>
+        <input type="file" id="fundusInput" accept="image/*"
+               onchange="handleFile(event,'fundus')"/>
+      </div>
+
+      <!-- OCT -->
+      <div class="upload-box" id="octBox"
+        onclick="document.getElementById('octInput').click()">
+        <div class="upload-top">
+          <span class="req-badge">Required</span>
+          <span class="img-type-tag">OCT</span>
+        </div>
+        <div id="octBody">
+          <div class="upl-icon">🩺</div>
+          <h3>OCT Scan</h3>
+          <p>Optical Coherence Tomography retinal layers</p>
+          <p class="fmt">JPG • PNG • JPEG</p>
+        </div>
+        <div id="octPreview" style="display:none">
+          <img id="octImg" src="" alt="OCT Preview"/>
+          <p class="ok-text">✅ OCT scan ready</p>
+        </div>
+        <button class="upl-btn"
+          onclick="event.stopPropagation();
+          document.getElementById('octInput').click()">
+          Choose OCT Scan
+        </button>
+        <input type="file" id="octInput" accept="image/*"
+               onchange="handleFile(event,'oct')"/>
+      </div>
+    </div>
+
+    <div class="analyze-wrap">
+      <button class="analyze-btn" id="analyzeBtn"
+              onclick="analyze()" disabled>
+        🔍 Generate Medical Report
+      </button>
+      <p class="analyze-note" id="analyzeNote">
+        Upload both images to generate report
+      </p>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loadingSection" style="display:none">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <h3 id="loadingTitle">Analyzing Images...</h3>
+      <p id="loadingStep">Initializing AI model</p>
+      <div class="progress-wrap">
+        <div class="progress-bar"></div>
+      </div>
+      <div class="loading-log" id="loadingLog"></div>
+    </div>
+  </div>
+
+  <!-- Report Section -->
+  <div id="reportSection" style="display:none">
+    <div class="report-paper">
+
+      <!-- Hospital Header -->
+      <div class="rpt-header">
+        <div class="rpt-left">
+          <div class="rpt-logo">👁️</div>
+          <div>
+            <div class="rpt-title">DR VISION AI DIAGNOSTICS</div>
+            <div class="rpt-sub">
+              Advanced Diabetic Retinopathy Detection Center
+            </div>
+          </div>
+        </div>
+        <div class="rpt-right">
+          <div class="rpt-id">
+            Report #<span id="reportId"></span>
+          </div>
+          <div class="rpt-date" id="reportDate"></div>
+          <div class="rpt-model">
+            EfficientNet-B4 + Cross-Attention Multimodal
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Diagnosis -->
+      <div class="sec-title">EXAMINATION FINDINGS</div>
+      <div class="diag-block" id="diagBlock">
+        <div class="diag-left">
+          <div class="diag-lbl">PRIMARY DIAGNOSIS</div>
+          <div class="diag-name" id="diagName"></div>
+          <div class="diag-stage" id="diagStage"></div>
+          <div class="diag-conf">
+            AI Confidence: <strong id="diagConf"></strong>
+          </div>
+        </div>
+        <div class="diag-right">
+          <div class="diag-status" id="diagStatus"></div>
+          <div class="diag-big-icon" id="diagIcon"></div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-row">
+        <div class="metric-cell">
+          <div class="met-lbl">FUTURE RISK SCORE</div>
+          <div class="met-val red" id="mRisk"></div>
+          <div class="met-sub" id="mRiskLvl"></div>
+        </div>
+        <div class="metric-cell">
+          <div class="met-lbl">PREDICTED TIMELINE</div>
+          <div class="met-val blue" id="mTimeline"></div>
+          <div class="met-sub">Until DR Development</div>
+        </div>
+        <div class="metric-cell">
+          <div class="met-lbl">NEXT CHECKUP</div>
+          <div class="met-val green" id="mCheckup"></div>
+          <div class="met-sub">Recommended Interval</div>
+        </div>
+        <div class="metric-cell">
+          <div class="met-lbl">DR STAGE</div>
+          <div class="met-val navy" id="mStage"></div>
+          <div class="met-sub">Current Classification</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Images — 4 images with both heatmaps -->
+      <div class="sec-title">RETINAL IMAGE ANALYSIS</div>
+
+      <!-- Row 1: Original Images -->
+      <div class="img-section-label">Original Images</div>
+      <div class="imgs-row-2">
+        <div class="img-box">
+          <div class="img-hdr">FUNDUS PHOTOGRAPH</div>
+          <img id="rFundus" src="" alt="Fundus"/>
+          <div class="img-note" id="fundusFinding"></div>
+        </div>
+        <div class="img-box">
+          <div class="img-hdr">OCT SCAN</div>
+          <img id="rOCT" src="" alt="OCT"/>
+          <div class="img-note">
+            Retinal cross-section layers analyzed
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: GradCAM Heatmaps -->
+      <div class="img-section-label heat-label">
+        🔥 GradCAM Heatmap Analysis
+        — Red regions show highest DR risk areas
+      </div>
+      <div class="imgs-row-2">
+        <div class="img-box highlight-img">
+          <div class="img-hdr" id="heatHdr1">
+            FUNDUS — AFFECTED REGIONS
+          </div>
+          <img id="rFundusHeatmap" src="" alt="Fundus Heatmap"/>
+          <div class="img-note" id="heatNote1"></div>
+        </div>
+        <div class="img-box highlight-img">
+          <div class="img-hdr" id="heatHdr2">
+            OCT — AFFECTED LAYERS
+          </div>
+          <img id="rOCTHeatmap" src="" alt="OCT Heatmap"/>
+          <div class="img-note" id="heatNote2"></div>
+        </div>
+      </div>
+
+      <!-- Heatmap Legend -->
+      <div class="heatmap-legend">
+        <div class="legend-item">
+          <div class="legend-color"
+               style="background:linear-gradient(90deg,
+               #0000ff,#00ff00,#ffff00,#ff0000)">
+          </div>
+          <span>Low Risk → High Risk</span>
+        </div>
+        <div class="legend-desc" id="legendDesc"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Future Prediction MAIN -->
+      <div class="sec-title pred-title">
+        🔮 FUTURE DR RISK PREDICTION
+        <span class="main-tag">MAIN ANALYSIS</span>
+      </div>
+
+      <div class="pred-block">
+        <div class="gauge-section">
+          <div class="gauge-lbl">Risk Meter</div>
+          <div class="gauge-track">
+            <div class="gauge-bar"></div>
+            <div class="gauge-needle" id="gaugeNeedle"></div>
+          </div>
+          <div class="gauge-scale">
+            <span>Very Low</span><span>Low</span>
+            <span>Moderate</span><span>High</span>
+            <span>Critical</span>
+          </div>
+          <div class="gauge-reading" id="gaugeReading"></div>
+        </div>
+
+        <div class="pred-grid">
+          <div class="pred-cell">
+            <div class="pc-icon">📊</div>
+            <div>
+              <div class="pc-lbl">Risk Assessment</div>
+              <div class="pc-val" id="pRisk"></div>
+            </div>
+          </div>
+          <div class="pred-cell">
+            <div class="pc-icon">📅</div>
+            <div>
+              <div class="pc-lbl">Development Timeline</div>
+              <div class="pc-val" id="pTimeline"></div>
+            </div>
+          </div>
+          <div class="pred-cell">
+            <div class="pc-icon">⚡</div>
+            <div>
+              <div class="pc-lbl">Action Required</div>
+              <div class="pc-val" id="pAction"></div>
+            </div>
+          </div>
+          <div class="pred-cell">
+            <div class="pc-icon">🗓️</div>
+            <div>
+              <div class="pc-lbl">Next Eye Checkup</div>
+              <div class="pc-val" id="pCheckup"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pred-summary" id="predSummary"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Probabilities -->
+      <div class="sec-title">
+        DR STAGE PROBABILITY ANALYSIS
+      </div>
+      <div class="prob-wrap" id="probWrap"></div>
+
+      <div class="divider"></div>
+
+      <!-- Precautions -->
+      <div class="sec-title">
+        MEDICAL RECOMMENDATIONS & PRECAUTIONS
+      </div>
+      <div class="prec-grid" id="precGrid"></div>
+
+      <div class="divider"></div>
+
+      <!-- Report Footer -->
+      <div class="rpt-footer">
+        <div class="rf-left">
+          <div class="sign-line"></div>
+          <div class="sign-lbl">AI System Verified</div>
+          <div class="sign-name">DR Vision AI v1.0</div>
+        </div>
+        <div class="rf-center">
+          <div class="disclaimer">
+            ⚠️ <strong>DISCLAIMER:</strong> This report is
+            generated by an AI system for educational and
+            screening purposes only. It does not constitute
+            a medical diagnosis. Always consult a qualified
+            ophthalmologist for clinical evaluation.
+          </div>
+        </div>
+        <div class="rf-right">
+          <div class="report-stamp">
+            <div class="stamp-icon">✅</div>
+            <div class="stamp-lbl">AI VERIFIED</div>
+            <div class="stamp-acc">97.97% Accuracy</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end report-paper -->
+
+    <div class="rpt-actions">
+      <button class="act-btn primary" onclick="window.print()">
+        🖨️ Print Report
+      </button>
+      <button class="act-btn secondary" onclick="resetApp()">
+        🔄 New Analysis
+      </button>
+    </div>
+
+  </div><!-- end reportSection -->
+
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}">
+</script>
+</body>
+</html>
